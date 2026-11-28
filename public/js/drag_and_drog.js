@@ -17,24 +17,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Obtener el nuevo estado desde el atributo data-estado de la tarjeta contenedora padre
                 const cardPadre = columna.closest(".card");
-                const nuevoEstado = cardPadre ? cardPadre.dataset.estado : null;
+                let nuevoEstado = cardPadre ? cardPadre.dataset.estado : null;
+
+                // Normalizar por si data-estado viene como "proceso" o "completada"
+                if (nuevoEstado === "proceso") nuevoEstado = "en_proceso";
+                if (nuevoEstado === "completada") nuevoEstado = "completado";
 
                 if (nuevoEstado && idTarea) {
                     try {
-                        const respuesta = await fetch("controllers/actualizar_estado_tarea.php", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ id_tarea: idTarea, estado: nuevoEstado })
+                        const { ok, cuerpo } = await api(`/tareas/${idTarea}/estado`, "PATCH", {
+                            estado: nuevoEstado
                         });
 
-                        const resultado = await respuesta.json();
-                        if (resultado.status === "success") {
+                        if (ok) {
                             // Refrescar para sincronizar contadores y la tabla de Mis Tareas
                             if (typeof cargarYRenderizarTareas === "function") {
-                                cargarYRenderizarTareas();
+                                await cargarYRenderizarTareas();
                             }
                         } else {
-                            mostrarToast("Error", "No se pudo actualizar el estado de la tarea", "error");
+                            mostrarToast("Error", mensajeDeError(cuerpo), "error");
+                            if (typeof cargarYRenderizarTareas === "function") {
+                                await cargarYRenderizarTareas();
+                            }
                         }
                     } catch (error) {
                         console.error("Error en Drag & Drop fetch:", error);

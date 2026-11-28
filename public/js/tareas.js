@@ -1,75 +1,141 @@
 // Variable global para guardar la lista de tareas actual
 let listaTareasGlobal = [];
+// Estado del filtro activo en la sección "Mis tareas" ('todas', 'pendiente', 'en_proceso', 'completado')
+let filtroEstadoActual = "todas";
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const formNuevaTarea = document.getElementById("form-nueva-tarea");
     const modalAggTarea = document.getElementById("modal-agg-tarea");
     const formEditarTarea = document.getElementById("form-editar-tarea");
     const modalEditarTarea = document.getElementById("modal-editar-tarea");
+    const inputBuscar = document.getElementById("buscar");
+
+    // Configurar buscador una sola vez con debounce para evitar duplicar listeners
+    let temporizadorDeBusqueda = null;
+    if (inputBuscar) {
+        inputBuscar.addEventListener("input", () => {
+            clearTimeout(temporizadorDeBusqueda);
+            temporizadorDeBusqueda = setTimeout(() => {
+                cargarYRenderizarTareas(inputBuscar.value.trim());
+            }, 300); // Espera 300ms después de que el usuario deja de escribir
+        });
+
+        // Evitar que el formulario de búsqueda se envíe al presionar Enter
+        const formBuscar = inputBuscar.closest("form");
+        if (formBuscar) {
+            formBuscar.addEventListener("submit", (e) => e.preventDefault());
+        }
+    }
+
+    // Configurar botones de filtro en la sección "Mis tareas"
+    const mapaFiltros = {
+        "filtro-todas": "todas",
+        "filtro-pendientes": "pendiente",
+        "filtro-en-proceso": "en_proceso",
+        "filtro-completadas": "completado"
+    };
+
+    Object.entries(mapaFiltros).forEach(([idBoton, estadoFiltro]) => {
+        const btnFiltro = document.getElementById(idBoton);
+        if (!btnFiltro) return;
+
+        btnFiltro.addEventListener("click", () => {
+            filtroEstadoActual = estadoFiltro;
+
+            document.querySelectorAll(".filtros-tareas .btn-filtro").forEach(btn => {
+                btn.classList.remove("activo");
+            });
+            btnFiltro.classList.add("activo");
+
+            renderizarTablaTareas(obtenerTareasFiltradas());
+        });
+    });
 
     // Cargar selectores y datos iniciales al abrir la vista
-    cargarSelectCategorias();
-    cargarYRenderizarTareas();
+    await cargarSelectCategorias();
+    await cargarYRenderizarTareas(inputBuscar ? inputBuscar.value.trim() : "");
 
     // 1. Guardar nueva tarea
     if (formNuevaTarea) {
         formNuevaTarea.addEventListener("submit", async (e) => {
             e.preventDefault();
 
-            const formData = new FormData(formNuevaTarea);
+            const datos = Object.fromEntries(new FormData(formNuevaTarea));
+            const { ok, cuerpo } = await api('/tareas', 'POST', datos);
 
-            try {
-                const respuesta = await fetch("controllers/guardar_tarea.php", {
-                    method: "POST",
-                    body: formData
-                });
-
-                const resultado = await respuesta.json();
-
-                if (resultado.status === "success") {
-                    if (modalAggTarea) {
-                        modalAggTarea.style.display = "none";
-                    }
-                    formNuevaTarea.reset();
-                    mostrarToast("¡Éxito!", resultado.message, "success");
-                    await cargarYRenderizarTareas();
-                } else {
-                    mostrarToast("¡Error!", resultado.message, "error");
+            if (ok) {
+                if (modalAggTarea) {
+                    modalAggTarea.style.display = 'none';
                 }
-            } catch (error) {
-                console.error("Error al guardar tarea:", error);
-                mostrarToast("¡Error!", "No se pudo conectar con el servidor.", "error");
+                formNuevaTarea.reset();
+                mostrarToast('¡Éxito!', cuerpo.message, 'success');
+                await cargarYRenderizarTareas(inputBuscar ? inputBuscar.value.trim() : "");
+                if (typeof cargarCategorias === "function") {
+                    await cargarCategorias();
+                }
+            } else {
+                mostrarToast('¡Error!', mensajeDeError(cuerpo), 'error');
             }
         });
     }
+
+    // Abrir modal de editar tarea y precargar sus datos (incluida la categoría actual)
+    document.addEventListener("click", async (e) => {
+        const btnEditar = e.target.closest(".btn-editar-tarea");
+        if (!btnEditar) return;
+
+        const idTarea = btnEditar.dataset.id;
+        const tarea = listaTareasGlobal.find(t => String(t.id) === String(idTarea));
+        if (!tarea) return;
+
+        const inputId = document.getElementById("id_tarea_editar");
+        if (inputId) inputId.value = tarea.id;
+
+        if (formEditarTarea) {
+            const inputTitulo = formEditarTarea.querySelector('[name="titulo"]');
+            const inputDesc = formEditarTarea.querySelector('[name="descripcion"]');
+            const inputFecha = formEditarTarea.querySelector('[name="fecha_limite"]');
+            const selectEstado = formEditarTarea.querySelector('[name="estado"]');
+            const selectCat = formEditarTarea.querySelector('[name="categoria_id"]') || document.getElementById("select-categoria-editar");
+
+            if (inputTitulo) inputTitulo.value = tarea.titulo || "";
+            if (inputDesc) inputDesc.value = tarea.descripcion || "";
+            if (inputFecha) inputFecha.value = tarea.fecha_limite || "";
+            if (selectEstado) selectEstado.value = tarea.estado || "pendiente";
+
+            if (selectCat) {
+                if (selectCat.options.length <= 1) {
+                    await cargarSelectCategorias();
+                }
+                selectCat.value = String(tarea.categoria_id || tarea.categoria?.id || "");
+            }
+        }
+
+        if (modalEditarTarea) {
+            modalEditarTarea.style.display = "flex";
+        }
+    });
 
     // 2. Guardar cambios de editar tarea
     if (formEditarTarea) {
         formEditarTarea.addEventListener("submit", async (e) => {
             e.preventDefault();
 
-            const formData = new FormData(formEditarTarea);
+            const id = document.getElementById('id_tarea_editar').value;
+            const datos = Object.fromEntries(new FormData(formEditarTarea));
+            const { ok, cuerpo } = await api(`/tareas/${id}`, 'PUT', datos);
 
-            try {
-                const respuesta = await fetch("controllers/editar_tarea.php", {
-                    method: "POST",
-                    body: formData
-                });
-
-                const resultado = await respuesta.json();
-
-                if (resultado.status === "success") {
-                    if (modalEditarTarea) {
-                        modalEditarTarea.style.display = "none";
-                    }
-                    mostrarToast("¡Éxito!", resultado.message, "success");
-                    await cargarYRenderizarTareas();
-                } else {
-                    mostrarToast("¡Error!", resultado.message, "error");
+            if (ok) {
+                if (modalEditarTarea) {
+                    modalEditarTarea.style.display = 'none';
                 }
-            } catch (error) {
-                console.error("Error al actualizar tarea:", error);
-                mostrarToast("¡Error!", "No se pudo conectar con el servidor.", "error");
+                mostrarToast('¡Éxito!', cuerpo.message, 'success');
+                await cargarYRenderizarTareas(inputBuscar ? inputBuscar.value.trim() : "");
+                if (typeof cargarCategorias === "function") {
+                    await cargarCategorias();
+                }
+            } else {
+                mostrarToast('¡Error!', mensajeDeError(cuerpo), 'error');
             }
         });
     }
@@ -87,94 +153,86 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnEliminarTarea) {
         btnEliminarTarea.addEventListener("click", async () => {
             const idTarea = document.getElementById("id_tarea_editar").value;
-            if(!idTarea) return;
+            if (!idTarea) return;
 
-            //primer clik pedimos confirmacion
+            // Primer clic: pedimos confirmación
             if (!confirmandoEliminar) {
                 confirmandoEliminar = true;
-                btnEliminarTarea.textContent ="¿Seguro? Clic otra vez";
+                btnEliminarTarea.textContent = "¿Seguro? Clic otra vez";
                 temporizadorEliminar = setTimeout(restablecerBotonEliminar, 3000);
                 return;
             }
 
-            //segundo clic ahora si eliminamos
+            // Segundo clic: ahora sí eliminamos
             clearTimeout(temporizadorEliminar);
             restablecerBotonEliminar();
 
+            const { ok, cuerpo } = await api(`/tareas/${idTarea}`, 'DELETE');
 
-            const formData = new FormData();
-            formData.append("id_tarea", idTarea);
-
-            try {
-                const respuesta = await fetch("/kandor_Gestor_de_Tareas/controllers/eliminar_tarea.php", {
-                    method: "POST",
-                    body: formData
-                });
-
-                const resultado = await respuesta.json();
-
-                if (resultado.status === "success") {
-                    modalEditarTarea.style.display = "none";
-                    mostrarToast("¡Listo!", resultado.message, "success");
-                    await cargarYRenderizarTareas();
-
-
-                    //refrescar los contadores de la tabla de categorias
-                    if (typeof cargarCategorias === "function") {
-                        await cargarCategorias();
-                    }
-
-                } else {
-                    mostrarToast ("¡Error!", resultado.message, "error");
+            if (ok) {
+                if (modalEditarTarea) {
+                    modalEditarTarea.style.display = 'none';
                 }
+                mostrarToast('¡Éxito!', cuerpo.message, 'success');
+                await cargarYRenderizarTareas(inputBuscar ? inputBuscar.value.trim() : "");
 
-            } catch (error) {
-                    console.error("Error al eliminar tarea:", error);
-                    mostrarToast("¡Error!", "No se pudo conectar con el servidor.", "error");
+                // Refrescar los contadores de la tabla de categorías
+                if (typeof cargarCategorias === "function") {
+                    await cargarCategorias();
                 }
+            } else {
+                mostrarToast('¡Error!', mensajeDeError(cuerpo), 'error');
+            }
         });
     }
-    
-
 });
 
 // Función para poblar los <select> de categorías (tanto en Crear como en Editar)
 async function cargarSelectCategorias() {
-    try {
-        const respuesta = await fetch("controllers/obtener_categorias.php");
-        const resultado = await respuesta.json();
+    const { ok, cuerpo } = await api('/categorias');
 
-        if (resultado.status === "success" && resultado.data) {
-            const opcionesHtml = `<option value="">Selecciona una categoría</option>` + 
-                resultado.data.map(cat => `<option value="${cat.id_categoria}">${cat.nombre}</option>`).join("");
+    if (!ok) {
+        mostrarToast('¡Error!', mensajeDeError(cuerpo), 'error');
+        return;
+    }
 
-            // Poblar select de crear tarea
-            const selectCategoria = document.getElementById("select-categoria");
-            if (selectCategoria) selectCategoria.innerHTML = opcionesHtml;
+    const opcionesHtml = `<option value="">Selecciona una categoría</option>` +
+        cuerpo.map(cat => `<option value="${cat.id}">${escapeHtml(cat.nombre)}</option>`).join("");
 
-            // Poblar select de editar tarea
-            const selectCategoriaEditar = document.getElementById("select-categoria-editar");
-            if (selectCategoriaEditar) selectCategoriaEditar.innerHTML = opcionesHtml;
-        }
-    } catch (error) {
-        console.error("Error cargando categorías para los select:", error);
+    // Poblar select de crear tarea
+    const selectCategoria = document.getElementById("select-categoria");
+    if (selectCategoria) selectCategoria.innerHTML = opcionesHtml;
+
+    // Poblar select de editar tarea
+    const selectCategoriaEditar = document.getElementById("select-categoria-editar");
+    if (selectCategoriaEditar) {
+        const valorActual = selectCategoriaEditar.value;
+        selectCategoriaEditar.innerHTML = opcionesHtml;
+        if (valorActual) selectCategoriaEditar.value = valorActual;
     }
 }
 
-// Obtener todas las tareas y distribuirlas en tarjetas y tabla
-async function cargarYRenderizarTareas() {
-    try {
-        const respuesta = await fetch("controllers/obtener_tareas.php");
-        const resultado = await respuesta.json();
-
-        if (resultado.status === "success" && resultado.data) {
-            listaTareasGlobal = resultado.data; // Guardamos en memoria para usar al editar
-            renderizarTarjetasInicio(resultado.data);
-            renderizarTablaTareas(resultado.data);
-        }
-    } catch (error) {
-        console.error("Error al obtener tareas:", error);
+// Aplica el filtro de estado activo sobre las tareas cargadas
+function obtenerTareasFiltradas() {
+    if (filtroEstadoActual === "todas") {
+        return listaTareasGlobal;
     }
+    return listaTareasGlobal.filter(tarea => tarea.estado === filtroEstadoActual);
+}
+
+// Obtener todas las tareas y distribuirlas en tarjetas y tabla
+async function cargarYRenderizarTareas(texto = '') {
+    const query = texto ? `?buscar=${encodeURIComponent(texto)}` : "";
+    const { ok, cuerpo } = await api(`/tareas${query}`);
+
+    if (!ok) {
+        mostrarToast('¡Error!', mensajeDeError(cuerpo), 'error');
+        return;
+    }
+
+    listaTareasGlobal = cuerpo; // antes: resultado.data
+    renderizarTarjetasInicio(listaTareasGlobal);
+    renderizarTablaTareas(obtenerTareasFiltradas());
 }
 
 // Pintar las tareas en las columnas de Inicio y activar contadores
@@ -197,25 +255,28 @@ function renderizarTarjetasInicio(tareas) {
         const tareaDiv = document.createElement("div");
         tareaDiv.className = "tarea";
         tareaDiv.draggable = true;
-        tareaDiv.id = `tarea-${tarea.id_tarea}`;
-        tareaDiv.dataset.id = tarea.id_tarea;
+        tareaDiv.id = `tarea-${tarea.id}`;
+        tareaDiv.dataset.id = tarea.id;
 
         let claseFechaCss = "pendiente";
         let archivoIcono = "icono_fecha_pendiente.svg";
 
         if (tarea.estado === "en_proceso") {
             claseFechaCss = "proceso";
-            archivoIcono = "icono_fecha_proceso.svg"; 
+            archivoIcono = "icono_fecha_proceso.svg";
         } else if (tarea.estado === "completado") {
             claseFechaCss = "completada";
             archivoIcono = "icono_fecha_completada.svg";
         }
 
+        const nombreCategoria = tarea.categoria?.nombre || "Sin categoría";
+        const colorCategoria = tarea.categoria?.color || "#6c757d";
+
         tareaDiv.innerHTML = `
             <div class="info-tarea">
                 <p class="titulo-tarea">${escapeHtml(tarea.titulo)}</p>
-                <p class="categoria-tarea" style="background-color: ${tarea.categoria_color} !important;">
-                    ${escapeHtml(tarea.categoria_nombre)}
+                <p class="categoria-tarea" style="background-color: ${escapeHtml(colorCategoria)} !important;">
+                    ${escapeHtml(nombreCategoria)}
                 </p>
                 <p class="fecha-tarea ${claseFechaCss}">
                     <img src="assets/iconos/iconos_dashboard/${archivoIcono}" alt="icono" style="width: 25px;"> 
@@ -223,12 +284,12 @@ function renderizarTarjetasInicio(tareas) {
                 </p>
             </div>
             <div>
-                <img src="assets/iconos/iconos_dashboard/icono_editar.svg" alt="editar" class="btn-editar-tarea" data-id="${tarea.id_tarea}" style="width: 25px; cursor: pointer;">
+                <img src="assets/iconos/iconos_dashboard/icono_editar.svg" alt="editar" class="btn-editar-tarea" data-id="${tarea.id}" style="width: 25px; cursor: pointer;">
             </div>
         `;
 
         tareaDiv.addEventListener("dragstart", (e) => {
-            e.dataTransfer.setData("text/plain", tarea.id_tarea);
+            e.dataTransfer.setData("text/plain", tarea.id);
         });
 
         if (tarea.estado === "pendiente") {
@@ -254,7 +315,10 @@ function renderizarTablaTareas(tareas) {
     if (!tbody) return;
 
     if (tareas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-secondary);">No hay tareas registradas.</td></tr>`;
+        const mensajeVacio = filtroEstadoActual === "todas"
+            ? "No hay tareas registradas."
+            : "No hay tareas que coincidan con el filtro seleccionado.";
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-secondary);">${mensajeVacio}</td></tr>`;
         return;
     }
 
@@ -262,12 +326,14 @@ function renderizarTablaTareas(tareas) {
 
     tareas.forEach(tarea => {
         const tr = document.createElement("tr");
+        const nombreCategoria = tarea.categoria?.nombre || "Sin categoría";
+        const colorCategoria = tarea.categoria?.color || "#6c757d";
 
         tr.innerHTML = `
             <td>${escapeHtml(tarea.titulo)}</td>
             <td>
-                <p class="tabla-categoria color" style="background-color: ${tarea.categoria_color} !important;">
-                    ${escapeHtml(tarea.categoria_nombre)}
+                <p class="tabla-categoria color" style="background-color: ${escapeHtml(colorCategoria)} !important;">
+                    ${escapeHtml(nombreCategoria)}
                 </p>
             </td>
             <td>
@@ -277,7 +343,7 @@ function renderizarTablaTareas(tareas) {
             </td>
             <td>${tarea.fecha_limite || '-'}</td>
             <td>
-                <img src="assets/iconos/iconos_dashboard/icono_editar.svg" alt="icono" style="width: 35px; transform: rotate(90deg); cursor: pointer;" class="btn-editar-tarea" data-id="${tarea.id_tarea}">
+                <img src="assets/iconos/iconos_dashboard/icono_editar.svg" alt="icono" style="width: 35px; transform: rotate(90deg); cursor: pointer;" class="btn-editar-tarea" data-id="${tarea.id}">
             </td>
         `;
         tbody.appendChild(tr);
@@ -293,5 +359,5 @@ function actualizarContadorCard(claseCard, cantidad) {
 
 function escapeHtml(text) {
     if (!text) return "";
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }

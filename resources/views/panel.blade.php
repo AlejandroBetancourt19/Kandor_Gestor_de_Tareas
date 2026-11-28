@@ -477,7 +477,7 @@
                         <div class="categoria-estado-fecha">
                             <div class="select-categoria">
                                 <label for="select-categoria-editar">Categoría</label>
-                                <select name="id_categoria" id="select-categoria-editar" required>
+                                <select name="categoria_id" id="select-categoria-editar" required>
                                     <option value="">Selecciona una categoría</option>
                                 </select>
                             </div>

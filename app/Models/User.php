@@ -30,11 +30,14 @@ class User extends Authenticatable
         ];
     }
 
-    public function Tarea(){
+    public function tareas()
+    {
         return $this->hasMany(Tarea::class);
     }
 
-    public function Categoria(){
+    public function categorias()
+    {
         return $this->hasMany(Categoria::class);
     }
 }
+

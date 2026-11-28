@@ -18,7 +18,7 @@ class Categoria extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function tarea (){
+    public function tareas(){
         return $this->hasMany(Tarea::class);
     }
 }

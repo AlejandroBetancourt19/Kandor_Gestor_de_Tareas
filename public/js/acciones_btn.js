@@ -2,8 +2,8 @@
     GESTIÓN GLOBAL DE CLICS (MODALES Y ACCIONES)
 ==========================================*/
 document.addEventListener("click", (e) => {
-    
-    // 1. ABRIR MODALES GENERALES (por atributo data-modal, ej: Nueva tarea, Nueva categoría)
+
+    //ABRIR MODALES GENERALES (por atributo data-modal, como Nueva tarea, Nueva categoría)
     const botonAbrir = e.target.closest("[data-modal]");
     if (botonAbrir) {
         e.preventDefault();
@@ -16,22 +16,22 @@ document.addEventListener("click", (e) => {
         return;
     }
 
-    // 2. ABRIR MODAL EDITAR TAREA
+    // ABRIR MODAL EDITAR TAREA
     const botonEditarTarea = e.target.closest(".btn-editar-tarea");
     if (botonEditarTarea) {
         e.preventDefault();
         const idTarea = botonEditarTarea.getAttribute("data-id");
 
         if (typeof listaTareasGlobal !== "undefined") {
-            const tareaActual = listaTareasGlobal.find(t => t.id_tarea == idTarea);
-            
+            const tareaActual = listaTareasGlobal.find(t => t.id == idTarea);
+
             if (tareaActual) {
                 const formEditar = document.getElementById("form-editar-tarea");
                 if (formEditar) {
-                    formEditar.querySelector("#id_tarea_editar").value = tareaActual.id_tarea;
+                    formEditar.querySelector("#id_tarea_editar").value = tareaActual.id;
                     formEditar.querySelector("#titulo-editar").value = tareaActual.titulo;
                     formEditar.querySelector("#descripcion-editar").value = tareaActual.descripcion || "";
-                    formEditar.querySelector("#select-categoria-editar").value = tareaActual.id_categoria;
+                    formEditar.querySelector("#select-categoria-editar").value = tareaActual.categoria_id;
                     formEditar.querySelector("#estado-editar").value = tareaActual.estado;
                     formEditar.querySelector("#fecha-limite-editar").value = tareaActual.fecha_limite || "";
                 }
@@ -45,23 +45,23 @@ document.addEventListener("click", (e) => {
         return;
     }
 
-    // 3. ABRIR MODAL EDITAR CATEGORÍA
+    // ABRIR MODAL EDITAR CATEGORÍA
     const btnEditarCategoria = e.target.closest(".btn-editar-categoria");
     if (btnEditarCategoria) {
         e.preventDefault();
         const idCategoria = btnEditarCategoria.getAttribute("data-id");
 
         if (typeof listaCategoriasGlobal !== "undefined") {
-            const categoriaActual = listaCategoriasGlobal.find(c => c.id_categoria == idCategoria);
+            const categoriaActual = listaCategoriasGlobal.find(c => c.id == idCategoria);
 
             if (categoriaActual) {
                 const formEditarCategoria = document.getElementById("form-categoria-editar");
                 if (formEditarCategoria) {
-                    formEditarCategoria.querySelector("#id_categoria_editar").value = categoriaActual.id_categoria;
+                    formEditarCategoria.querySelector("#id_categoria_editar").value = categoriaActual.id;
                     formEditarCategoria.querySelector("#nombre-editar").value = categoriaActual.nombre;
-                    
+
                     // Seleccionar el color correspondiente en los radios
-                    const radioColor = formEditarCategoria.querySelector(`input[name="color_categoria"][value="${categoriaActual.color}"]`);
+                    const radioColor = formEditarCategoria.querySelector(`input[name="color"][value="${categoriaActual.color}"]`);
                     if (radioColor) {
                         radioColor.checked = true;
                     }
@@ -76,7 +76,7 @@ document.addEventListener("click", (e) => {
         return;
     }
 
-    // 4. CERRAR MODAL: Clic en cualquier botón con la clase "btn-cancelar"
+    //CERRAR MODAL: Clic en cualquier botón con la clase "btn-cancelar"
     const botonCancelar = e.target.closest(".btn-cancelar");
     if (botonCancelar) {
         e.preventDefault();
@@ -87,7 +87,7 @@ document.addEventListener("click", (e) => {
         return;
     }
 
-    // 5. CERRAR MODAL: Clic en el fondo oscuro transparente fuera de la caja del modal
+    // CERRAR MODAL: Clic en el fondo oscuro transparente fuera de la caja del modal
     if (e.target.classList.contains("cont-modal")) {
         e.target.style.display = "none";
         return;

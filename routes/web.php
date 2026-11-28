@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PanelController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TareaController;
+use App\Http\Controllers\CategoriaController;
 
 //Solo para quien no ha iniciado sesión
 Route::middleware('guest')->group(function(){
@@ -27,4 +28,9 @@ Route::middleware('auth')->group(function(){
     Route::put('/tareas/{id}', [TareaController::class, 'update']);
     Route::patch('/tareas/{id}/estado', [TareaController::class, 'actualizarEstado']);
     Route::delete('/tareas/{id}', [TareaController::class, 'destroy']);
+
+    Route::get('/categorias', [CategoriaController::class, 'index']);
+    Route::post('/categorias', [CategoriaController::class, 'store']);
+    Route::put('/categorias/{id}', [CategoriaController::class, 'update']);
+    Route::delete('/categorias/{id}', [CategoriaController::class, 'destroy']);
 });
