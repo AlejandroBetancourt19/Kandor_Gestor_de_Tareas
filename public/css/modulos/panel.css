@@ -718,6 +718,69 @@ main .seccion.activa {
 
 
 
+/*===================================
+         SECCIÓN CUENTA
+===================================*/
+.seccion.cuenta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
+
+.seccion .cont-cuenta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    height: 73vh;
+    padding: 20px;
+    background-color: var(--bg-secondary);
+    border-radius: 20px;
+}
+
+/*foto de la cuenta*/
+.seccion .cont-cuenta .foto-de-cuenta img{
+    border-radius: 50%;
+    width: 130px;
+}
+
+/*Inputs*/
+.cont-cuenta form .cont-input #nombre, .cont-input #correo{
+    background-color: var(--bg-primary);
+}
+
+/*boton*/
+.cont-cuenta form button {
+    background-color: #1683F5;
+    padding: 7px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+/*mensaje de aviso*/
+.mensaje-aviso{
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    margin-top: 10px;
+}
+
+.mensaje-aviso p{
+    color: #20C997;
+    font-weight: 600;
+}
+
+
+
+
+
+
 
 /* ===================================
    MODO CLARO (Solo Menú y Secciones)
@@ -736,7 +799,7 @@ body.light-mode .sidebar .contenido-inferior p,
 body.light-mode .sidebar .contenido-inferior a {
     color: #334155;
 }
-
+ 
 body.light-mode .sidebar .modulos ul li:hover {
     background-color: #E2E8F0;
 }
@@ -749,7 +812,7 @@ body.light-mode .sidebar .modulos ul .btn-activo p {
     color: #FFFFFF;
 }
 
-/* Fondo de las Secciones / Main (tono suave, no blanco puro) */
+/* Fondo de las Secciones / Main */
 body.light-mode main {
     background-color: #F4F6F9;
 }
@@ -764,6 +827,15 @@ body.light-mode .cont-mis-tareas .cont-tabla-tareas,
 body.light-mode .cont-categorias .cont-tabla-categorias {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
+}
+
+/*tarjetas de las tareas*/
+body.light-mode .card .cont-tarea .tarea {
+    background-color: #F4F6F9;
+}
+
+body.light-mode .card .cont-tarea .tarea .titulo-tarea{
+    color: #1E293B;
 }
 
 body.light-mode .cont-mis-tareas table th,

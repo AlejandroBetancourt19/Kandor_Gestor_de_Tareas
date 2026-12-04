@@ -68,4 +68,5 @@ class AuthController extends Controller
 
         return redirect()->route('login')->with('ok', 'Cerraste sesión. ¡Hasta pronto!'); //manda al login y muestra el mensaje
     } 
+
 }

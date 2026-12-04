@@ -77,23 +77,15 @@
                     </div>
 
                     @if (session('ok'))
-                        <p class="aviso-ok" style="
-                            font-size: 16px; 
-                            color: #20C997; 
-                            font-weight: 600; 
-                            text-align: center; 
-                            display: flex; 
-                            justify-content: 
-                            center; 
-                            margin-top: 15px;">
-                            {{ session('ok') }}
-                        </p>
+                        <div class="aviso-mensaje-ok">
+                            <p class="aviso-ok">{{ session('ok') }}</p>
+                        </div>
                     @endif
 
                     <form action="{{ route('login.enviar') }}" method="POST" id="form-login"> <!-- se envian los datos a esa ruta--->
                         @csrf <!-- la llave de seguridad--->
 
-                        <label for="correo">Correo electrónico</label>
+                        <label for="correo">Correo electrónico</label> 
 
                         <div class="cont-input">
                             <img src="assets/iconos/iconos login/icono_correo.svg" alt="icono" style="width: 25px;">
@@ -113,12 +105,9 @@
 
                         <div class="recordarme-recupContr">
 
-                            <div class="recordarme">
-                                <input type="checkbox" name="recordarme" id="recordarme">
-                                <label for="recordarme">Recordarme</label>
-                            </div>
-
-                            <button type="button" id="btn-recup-contraseña" class="btn-recup-contr">¿Olvidaste tu contraseña?</button>
+                            <a href="{{ route('password.request') }}">
+                                <button type="button" id="btn-recup-contraseña" class="btn-recup-contr">¿Olvidaste tu contraseña?</button>
+                            </a>
 
                         </div>
 

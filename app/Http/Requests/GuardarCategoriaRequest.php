@@ -15,7 +15,7 @@ class GuardarCategoriaRequest extends FormRequest
         return true;
     }
 
-    public function rules(): array
+    public function rules(): array 
     {
         $id = $this->route('id');
 

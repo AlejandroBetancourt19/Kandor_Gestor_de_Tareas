@@ -1,6 +1,37 @@
 /*Fuente*/
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/*Variables*/
+:root {
+    /* Fondos */
+    --bg-primary: #061A2E;
+    --bg-secondary: #0B2540;
+    --sidebar: #0A1F35; 
 
+    /* Componentes */
+    --card: #102D47;
+    --border: #23415D;
+
+    /* Principal */
+    --primary: #1683F5;
+    --primary-hover: #3B9BFF;
+
+    /* Texto */
+    --text-primary: #F5F7FA;
+    --text-secondary: #A9B8C8;
+
+    /* Estados */
+    --pending: #1683F5;
+    --progress: #F5B82E;
+    --completed: #20C997;
+    --danger: #EF5350;
+
+    /* Categorías */
+    --design: #8B5CF6;
+    --backend: #F59E0B;
+    --documentation: #6366F1;
+    --database: #14B8A6;
+    --devops: #F97316;
+}
 
 /*CONTENEDOR PRINCIPAL*/
 .container-login {
@@ -107,6 +138,19 @@
 
 
 /*LADO DERECHO (FORMULARIO)*/
+.aviso-mensaje-ok{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aviso-mensaje-ok p{
+    text-align: center;
+    color: #20C997;
+    font-size: 16px;
+    width: 37ch;
+    white-space: normal;
+}
 /*Contenedor del formulario*/
 .cont-formulario {
     display: flex;
@@ -210,7 +254,7 @@ form .cont-input .icono-contr.oculto {
 /*Recordarme y recuperar contraseña*/
 form .recordarme-recupContr {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     margin: 20px 0 20px 0;
 }
@@ -303,6 +347,75 @@ form .btn-iniciar-s.registro {
 
 
 /*================================
+        Recuperar contraseña  
+================================*/
+.seccion-login.recup-contraseña {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: url(../../assets/fondos/fondo_recuperar_contraseña.png);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.container-recup-contraseña{
+    display: flex;
+    flex-direction: column;
+    border: 2px solid rgba(89, 90, 239, 0.15);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    border-radius: 15px;
+    padding: 40px 20px 20px 20px;
+    max-width: 480px;
+    max-height: 520px;
+
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(15px);
+}
+
+.recup-contraseña .text-form {
+    text-align: center;
+}
+
+/*mensaje de aviso*/
+.recup-contraseña .mensaje-aviso{
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    margin-top: 10px;
+}
+
+.recup-contraseña .mensaje-aviso p{
+    color: #20C997;
+    font-weight: 600;
+}
+
+/*botón de enviar enlace*/
+.recup-contraseña button {
+    background-color: #1683F5;
+    padding: 7px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+.recup-contraseña button:hover{
+    background-color: #3B9BFF;
+}
+
+/*Link de volver al login*/
+.recup-contraseña .volver-login{
+    text-align: center;
+    margin-top: 20px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/*================================
         RESPONSIVE MOVIL  
 ================================*/
 @media(max-width: 1200px){
@@ -375,6 +488,10 @@ form .btn-iniciar-s.registro {
 
 
     /*FORMULARIO*/
+    .recup-contraseña .text-form.visible{
+        display: flex;
+    }
+
     .cont-formulario {
         padding: 15px;
         width: 100%;
@@ -408,5 +525,9 @@ form .btn-iniciar-s.registro {
     /*label de recordarme*/
     .recordarme-recupContr .recordarme label {
         font-size: 12px;
+    }
+
+    .container-recup-contraseña {
+        margin: 20px;
     }
 }
